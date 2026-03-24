@@ -1,0 +1,87 @@
+---- factory_spec.lua -- SzAbstractFactory tests
+----
+---- Copyright (C) 2024-2026 Senzing, Inc. All Rights Reserved.
+---- Licensed under the Apache License, Version 2.0
+
+local setup = require("spec.helpers.setup")
+local factory_mod = require("sz.factory")
+
+describe("SzAbstractFactory", function()
+
+    it("create_engine", function()
+        local factory = setup.make_test_factory()
+        local engine = factory:create_engine()
+        assert.is_not_nil(engine)
+        local config_id = engine:get_active_config_id()
+        assert.is_true(config_id > 0)
+        factory:destroy()
+    end)
+
+    it("create_product", function()
+        local factory = setup.make_test_factory()
+        local product = factory:create_product()
+        assert.is_not_nil(product)
+        local version = product:get_version()
+        assert.is_true(#version > 0)
+        factory:destroy()
+    end)
+
+    it("create_config_manager", function()
+        local factory = setup.make_test_factory()
+        local mgr = factory:create_config_manager()
+        assert.is_not_nil(mgr)
+        local id = mgr:get_default_config_id()
+        assert.is_true(id > 0)
+        factory:destroy()
+    end)
+
+    it("create_diagnostic", function()
+        local factory = setup.make_test_factory()
+        local diag = factory:create_diagnostic()
+        assert.is_not_nil(diag)
+        local info = diag:get_repository_info()
+        assert.is_true(#info > 0)
+        factory:destroy()
+    end)
+
+    it("destroy cleans up all created components", function()
+        local factory = setup.make_test_factory()
+        local engine = factory:create_engine()
+        local product = factory:create_product()
+        assert.has_no.errors(function()
+            factory:destroy()
+        end)
+    end)
+
+    it("destroy is idempotent", function()
+        local factory = setup.make_test_factory()
+        factory:create_engine()
+        factory:destroy()
+        assert.has_no.errors(function()
+            factory:destroy()
+        end)
+    end)
+
+    it("with_factory convenience function", function()
+        setup.ensure_test_database()
+        assert.has_no.errors(function()
+            factory_mod.with_factory(
+                setup.TEST_INSTANCE_NAME, setup.TEST_SETTINGS, 0, 0,
+                function(factory)
+                    local product = factory:create_product()
+                    local version = product:get_version()
+                    assert.is_true(#version > 0)
+                end)
+        end)
+    end)
+
+    it("reinitialize with current config ID", function()
+        local factory = setup.make_test_factory()
+        local engine = factory:create_engine()
+        local config_id = engine:get_active_config_id()
+        assert.has_no.errors(function()
+            factory:reinitialize(config_id)
+        end)
+        factory:destroy()
+    end)
+end)

@@ -1,0 +1,7 @@
+project = "sz-sdk-lua"
+title = "Senzing SDK for Lua"
+description = "Lua SDK for Senzing entity resolution"
+format = "markdown"
+dir = "html"
+readme = "../README.md"
+file = "../lua"
